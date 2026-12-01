@@ -3,6 +3,7 @@ import type { GameMode, ParcoursId, Profile } from '../game/types';
 import { GROUP_MAP, PARCOURS, PARCOURS_MAP } from '../data/taxonomy';
 import { QUESTIONS, parcoursOf } from '../data/questions';
 import { mastery, mistakes, questionsOfGroup } from '../game/srs';
+import { weakQuestions } from '../game/engine';
 import { ConfirmDialog, ProgressLine, ScreenHeader } from '../components/ui';
 import { Icon, ICONS } from '../components/Icon';
 
@@ -38,6 +39,7 @@ export function Parcours({ profile: p, onBack, onPlay, hasActiveGame }: Props) {
   const parQs = QUESTIONS.filter((q) => parcoursOf(q) === par.id);
   const m = mastery(p, parQs);
   const errors = mistakes(p).length;
+  const weak = weakQuestions(p).length;
 
   return (
     <div className="page">
@@ -102,6 +104,16 @@ export function Parcours({ profile: p, onBack, onPlay, hasActiveGame }: Props) {
           </p>
         </div>
         <button className="btn ghost" disabled={!errors} onClick={() => play('erreurs')}>Reprendre</button>
+      </section>
+
+      <section className="card errors-card">
+        <div>
+          <b>Points faibles</b>
+          <p className="muted small">
+            {weak ? `${weak} question${weak > 1 ? 's' : ''} souvent ratée${weak > 1 ? 's' : ''} ou encore fragile${weak > 1 ? 's' : ''}.` : 'Rien à signaler pour l’instant : joue quelques séances pour les repérer.'}
+          </p>
+        </div>
+        <button className="btn ghost" disabled={!weak} onClick={() => play('faibles')}>Renforcer</button>
       </section>
 
       {pending && (

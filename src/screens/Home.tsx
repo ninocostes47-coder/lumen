@@ -98,10 +98,15 @@ export function Home({ profile: p, game, onStart, onResume, go }: Props) {
           <span>Parcours</span>
           <small>Histoire, notions, esthétique</small>
         </button>
+        <button className="nav-tile card" onClick={() => go('defis')}>
+          <Icon d={ICONS.bolt} size={22} />
+          <span>Défis</span>
+          <small>Citations, frise, examen</small>
+        </button>
         <button className="nav-tile card" onClick={() => go('bibliotheque')}>
           <Icon d={ICONS.cards} size={22} />
           <span>Bibliothèque</span>
-          <small>{cards[1]}/{AUTHORS.length} philosophes</small>
+          <small>{cards[1]}/{AUTHORS.length} philosophes · notions</small>
         </button>
         <button className="nav-tile card" onClick={() => go('progression')}>
           <Icon d={ICONS.chart} size={22} />
@@ -112,6 +117,11 @@ export function Home({ profile: p, game, onStart, onResume, go }: Props) {
           <Icon d={ICONS.medal} size={22} />
           <span>Récompenses</span>
           <small>{p.unlocked.badges.length}/{BADGES.length} badges</small>
+        </button>
+        <button className="nav-tile card" onClick={() => go('reglages')}>
+          <Icon d={ICONS.settings} size={22} />
+          <span>Réglages</span>
+          <small>Objectif : {p.settings.dailyGoal} / jour</small>
         </button>
       </nav>
 

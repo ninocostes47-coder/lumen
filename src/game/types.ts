@@ -57,6 +57,8 @@ export interface GameRecord {
   total: number;
   xp: number;
   bestStreak: number;
+  /** Examen blanc : note sur 20. */
+  note?: number;
 }
 
 export interface LevelEvent {
@@ -91,6 +93,10 @@ export interface Profile {
   /** Jours où la séance du jour a été terminée. */
   sessionDays: string[];
   flagged: string[];
+  /** Philosophes mis en favoris et notes personnelles (par identifiant d'auteur). */
+  favorites: string[];
+  notes: Record<string, string>;
+  settings: { dailyGoal: number };
   history: GameRecord[];
   levelHistory: LevelEvent[];
   unlocked: Unlocked;
@@ -107,7 +113,7 @@ export interface AnswerRecord {
   streakBonus: number;
 }
 
-/** Mode de partie : 'seance', 'erreurs', 'g:<groupe>', 'p:<parcours>' ou 'a:<auteur>'. */
+/** Mode de partie : 'seance', 'erreurs', 'faibles', 'citations', 'examen', 'g:<groupe>', 'p:<parcours>' ou 'a:<auteur>'. */
 export type GameMode = string;
 
 export interface ActiveGame {

@@ -1,8 +1,10 @@
 # Lumen — Le jeu de la pensée
 
-Jeu de révision en philosophie, en solo : histoire de la philosophie, les 17 notions du programme,
-esthétique et cinéma. 204 questions en trois formats (réponse écrite, choix multiple, carte de révision),
-répétition espacée, séance du jour, carnet d'erreurs, 51 cartes de philosophes à collectionner,
+Jeu de révision en philosophie, en solo, pour acquérir une culture philosophique générale de concours :
+histoire de la philosophie, les 17 notions du programme, esthétique.
+387 questions en trois formats (réponse écrite, choix multiple, carte de révision), dont 82 « Qui a dit ? »,
+répétition espacée, séance du jour, carnet d'erreurs, points faibles, 90 cartes de philosophes,
+fiches des 17 notions, carnet de citations, mini-jeux (frise, associations, examen blanc),
 XP, 50 niveaux, badges, titres, thèmes et fonds d'écran.
 Toute la progression est sauvegardée automatiquement sur l'appareil (aucun compte, aucun serveur).
 
@@ -58,11 +60,18 @@ il fonctionnera ensuite hors ligne.
 | Questions d'histoire de la philosophie | `src/data/questions-histoire.ts` |
 | Questions sur les notions | `src/data/questions-notions.ts` |
 | Questions d'esthétique et de cinéma | `src/data/questions-esthetique.ts` |
+| Questions complémentaires (culture générale) | `src/data/questions-complements.ts` |
+| Fiches des 17 notions | `src/data/notion-fiches.ts` |
+| Philosophes ajoutés, dates de naissance, variantes de noms | `src/data/authors-extra.ts` |
 | Fiches des philosophes (œuvres, concepts, citations) | `src/data/authors.ts` |
 | Parcours, périodes, notions | `src/data/taxonomy.ts` |
 | Badges, titres, thèmes, fonds d'écran | `src/data/rewards.ts` |
 | Délais de révision (répétition espacée) | `src/game/srs.ts` |
 | Séances, XP, bonus | `src/game/engine.ts` |
+
+## Transférer sa progression
+
+Réglages → « Copier mon code » ou « Enregistrer un fichier » sur un appareil, puis « Importer » sur l'autre.
 
 ## Signaler une erreur
 

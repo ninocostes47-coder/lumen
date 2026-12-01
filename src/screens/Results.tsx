@@ -58,7 +58,7 @@ export function Results({ summary, onReplay, onHome, go }: Props) {
     <div className="results">
       <header className="results-head enter">
         <span className="eyebrow">{modeLabel(record.mode)} · terminée</span>
-        <h1>{verdict(record.correct, record.total)}</h1>
+        <h1>{record.note !== undefined ? `${String(record.note).replace('.', ',')} / 20` : verdict(record.correct, record.total)}</h1>
       </header>
 
       <section className="score card enter" style={{ animationDelay: '80ms' }}>

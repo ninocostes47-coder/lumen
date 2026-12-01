@@ -1,4 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+
+function useElapsed(since: string, active: boolean) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [active]);
+  const s = Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
 import type { ActiveGame, Grade } from '../game/types';
 import { QUESTION_MAP } from '../data/questions';
 import { DIFFICULTY_INFO, GROUP_MAP, PARCOURS_MAP } from '../data/taxonomy';
@@ -83,6 +94,8 @@ export function Game({ game, flagged, onToggleFlag, onChange, onFinish, onAbando
   const next = () => (isLast ? onFinish(game) : onChange(nextQuestion(game)));
 
   const xpTotal = game.answers.reduce((s, a) => s + a.xp, 0);
+  const isExam = game.mode === 'examen';
+  const elapsed = useElapsed(game.startedAt, isExam);
   const isFlagged = flagged.includes(q.id);
   const authors = (q.authors ?? []).map((id) => AUTHOR_MAP[id]?.name).filter(Boolean);
 
@@ -105,7 +118,7 @@ export function Game({ game, flagged, onToggleFlag, onChange, onFinish, onAbando
       </header>
 
       <div className="game-status">
-        <span className="game-xp">{xpTotal} XP</span>
+        <span className="game-xp">{isExam ? `Examen blanc · ${elapsed}` : `${xpTotal} XP`}</span>
         <span className={`streak-chip ${game.streak >= 2 ? 'hot' : 'idle'}`} aria-live="polite">
           <Icon d={ICONS.flame} size={14} /> Série {game.streak}
         </span>

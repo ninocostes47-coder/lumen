@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { Profile } from '../game/types';
 import { LEVEL_THRESHOLDS, MAX_LEVEL, RANKS, levelFromXp, rankFor } from '../game/levels';
 import { NOTIONS, PARCOURS } from '../data/taxonomy';
@@ -6,21 +5,19 @@ import { BADGES } from '../data/rewards';
 import { QUESTIONS, QUESTION_MAP, parcoursOf } from '../data/questions';
 import { modeLabel } from '../game/engine';
 import { MASTERED_BOX, dueQuestions, mastery, questionsOfGroup, studyStreak, today } from '../game/srs';
-import { ConfirmDialog, ProgressLine, ScreenHeader, XPBar } from '../components/ui';
+import { ProgressLine, ScreenHeader, XPBar } from '../components/ui';
 import { Icon, ICONS } from '../components/Icon';
 
 interface Props {
   profile: Profile;
   onBack: () => void;
-  onReset: () => void;
   onToggleFlag: (id: string) => void;
 }
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export function Progress({ profile: p, onBack, onReset, onToggleFlag }: Props) {
-  const [confirmReset, setConfirmReset] = useState(false);
+export function Progress({ profile: p, onBack, onToggleFlag }: Props) {
   const level = levelFromXp(p.xp);
   const rank = rankFor(level);
   const accuracy = p.totalAnswered ? Math.round((p.totalCorrect / p.totalAnswered) * 100) : 0;
@@ -218,25 +215,6 @@ export function Progress({ profile: p, onBack, onReset, onToggleFlag }: Props) {
         </section>
       )}
 
-      <div className="danger-zone">
-        <button className="btn ghost danger-text" onClick={() => setConfirmReset(true)}>
-          Réinitialiser la progression
-        </button>
-      </div>
-
-      {confirmReset && (
-        <ConfirmDialog
-          title="Tout effacer ?"
-          body="Ton niveau, ton XP, tes révisions, tes cartes et tes récompenses seront définitivement supprimés de cet appareil. Cette action est irréversible."
-          confirmLabel="Tout effacer"
-          danger
-          onCancel={() => setConfirmReset(false)}
-          onConfirm={() => {
-            setConfirmReset(false);
-            onReset();
-          }}
-        />
-      )}
     </div>
   );
 }

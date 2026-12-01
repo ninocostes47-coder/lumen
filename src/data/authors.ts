@@ -1,4 +1,5 @@
 import type { PeriodId } from '../game/types';
+import { AUTHORS_EXTRA, BORN } from './authors-extra';
 
 /**
  * BIBLIOTHÈQUE DES PHILOSOPHES — les cartes à collectionner.
@@ -22,7 +23,7 @@ export interface Author {
   citations: Citation[];
 }
 
-export const AUTHORS: Author[] = [
+const BASE_AUTHORS: Author[] = [
   // ---------- Antiquité ----------
   {
     id: 'heraclite', name: 'Héraclite', dates: 'v. 540 – v. 480 av. J.-C.', period: 'antiquite',
@@ -384,5 +385,8 @@ export const AUTHORS: Author[] = [
     citations: [],
   },
 ];
+
+/** Tous les philosophes, classés par date de naissance. */
+export const AUTHORS: Author[] = [...BASE_AUTHORS, ...AUTHORS_EXTRA].sort((a, b) => (BORN[a.id] ?? 0) - (BORN[b.id] ?? 0));
 
 export const AUTHOR_MAP: Record<string, Author> = Object.fromEntries(AUTHORS.map((a) => [a.id, a]));

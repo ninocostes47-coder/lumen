@@ -17,6 +17,13 @@ export const ICONS = {
   home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5',
   cards: 'M8 4h11v15H8zM5 7v13h11',
   flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4',
+  star: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
+  quote: 'M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6',
+  timeline: 'M3 12h18M6 9v6M12 9v6M18 9v6',
+  link: 'M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1',
+  exam: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2',
   spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18',
 };
 

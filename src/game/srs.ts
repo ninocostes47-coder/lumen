@@ -113,3 +113,9 @@ export function studyStreak(p: Profile): number {
   }
   return n;
 }
+
+/** Une citation est révélée (carte et carnet) dès que la question « Qui a dit ? » correspondante a été réussie. */
+export const citationKnown = (p: Profile, authorId: string, index: number) => (p.cards[`cit-${authorId}-${index + 1}`]?.correct ?? 0) > 0;
+
+/** Nombre de questions réussies au moins une fois sur une notion (pour débloquer sa fiche). */
+export const notionCorrect = (p: Profile, notion: string) => questionsOfGroup(notion).filter((q) => (p.cards[q.id]?.correct ?? 0) > 0).length;

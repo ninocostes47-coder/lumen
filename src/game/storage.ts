@@ -22,6 +22,9 @@ export function createProfile(): Profile {
     studyDays: [],
     sessionDays: [],
     flagged: [],
+    favorites: [],
+    notes: {},
+    settings: { dailyGoal: 12 },
     history: [],
     levelHistory: [{ level: 1, date: new Date().toISOString() }],
     unlocked: {
@@ -65,6 +68,9 @@ export function loadProfile(): Profile {
     cards,
     flagged: (saved.flagged ?? []).filter((id) => QUESTION_MAP[id]),
     parcoursCorrect: { ...base.parcoursCorrect, ...(saved.parcoursCorrect ?? {}) },
+    settings: { ...base.settings, ...(saved.settings ?? {}) },
+    notes: { ...(saved.notes ?? {}) },
+    favorites: [...(saved.favorites ?? [])],
     unlocked: { ...base.unlocked, ...(saved.unlocked ?? {}) },
     equipped: { ...base.equipped, ...(saved.equipped ?? {}) },
   };
@@ -84,4 +90,22 @@ export const saveActiveGame = (g: ActiveGame | null) => write(GAME_KEY, g);
 export function clearAll() {
   write(PROFILE_KEY, null);
   write(GAME_KEY, null);
+}
+
+/** Code de transfert : la progression complète, encodée pour être copiée ou enregistrée dans un fichier. */
+export function exportProgress(p: Profile): string {
+  const json = JSON.stringify({ app: 'lumen', version: 2, exportedAt: new Date().toISOString(), profile: p });
+  return btoa(unescape(encodeURIComponent(json)));
+}
+
+export function importProgress(code: string): Profile | null {
+  try {
+    const raw = code.trim().startsWith('{') ? code.trim() : decodeURIComponent(escape(atob(code.trim())));
+    const data = JSON.parse(raw);
+    if (data?.app !== 'lumen' || !data.profile || typeof data.profile.xp !== 'number') return null;
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(data.profile));
+    return loadProfile();
+  } catch {
+    return null;
+  }
 }

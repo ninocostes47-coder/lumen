@@ -1,5 +1,5 @@
 import type { ActiveGame, AnswerRecord, GameMode, GameSummary, Grade, ParcoursId, Profile, Question, RewardKind } from './types';
-import { QUESTIONS, QUESTION_MAP, parcoursOf } from '../data/questions';
+import { CITATION_QUESTIONS, QUESTIONS, QUESTION_MAP, isCitation, parcoursOf } from '../data/questions';
 import { DIFFICULTY_INFO, GROUP_MAP, PARCOURS_MAP } from '../data/taxonomy';
 import { AUTHOR_MAP } from '../data/authors';
 import { BACKGROUNDS, BADGES, THEMES, TITLES, isMet } from '../data/rewards';
@@ -7,8 +7,9 @@ import { levelFromXp } from './levels';
 import { checkAnswer } from './answer';
 import { INTERVALS, dueQuestions, isDue, mistakes, questionsOfAuthor, questionsOfGroup, schedule, today } from './srs';
 
-export const SESSION_SIZE = 12;
 export const PRACTICE_SIZE = 10;
+export const EXAM_SIZE = 20;
+export const DAILY_GOALS = [5, 12, 20];
 export const PERFECT_BONUS = 50;
 export const SESSION_BONUS = 30;
 
@@ -21,6 +22,9 @@ export function streakBonus(streak: number): number {
 export function modeLabel(mode: GameMode): string {
   if (mode === 'seance') return 'Séance du jour';
   if (mode === 'erreurs') return 'Carnet d’erreurs';
+  if (mode === 'faibles') return 'Points faibles';
+  if (mode === 'citations') return 'Qui a dit ?';
+  if (mode === 'examen') return 'Examen blanc';
   const [kind, id] = mode.split(':');
   if (kind === 'g') return GROUP_MAP[id as keyof typeof GROUP_MAP]?.name ?? 'Entraînement';
   if (kind === 'p') return PARCOURS_MAP[id as ParcoursId]?.name ?? 'Entraînement';
@@ -94,9 +98,37 @@ export interface SessionPreview {
 }
 
 export function sessionPreview(p: Profile): SessionPreview {
-  const due = Math.min(dueQuestions(p).length, SESSION_SIZE - 3);
+  const size = p.settings.dailyGoal;
+  const due = Math.min(dueQuestions(p).length, size - Math.max(2, Math.round(size / 4)));
   const unseen = QUESTIONS.filter((q) => !p.cards[q.id]).length;
-  return { due, fresh: Math.min(unseen, SESSION_SIZE - due) };
+  return { due, fresh: Math.min(unseen, size - due) };
+}
+
+/** Points faibles : questions déjà vues, souvent ratées ou encore mal retenues. */
+export function weakQuestions(p: Profile): Question[] {
+  return QUESTIONS.filter((q) => {
+    const c = p.cards[q.id];
+    return c && c.box <= 3 && (c.lapses > 0 || c.correct < c.seen);
+  }).sort((a, b) => {
+    const ca = p.cards[a.id];
+    const cb = p.cards[b.id];
+    return cb.lapses - ca.lapses || ca.box - cb.box || ca.correct / ca.seen - cb.correct / cb.seen;
+  });
+}
+
+/** Examen blanc : 20 questions variées, plutôt difficiles, mêlant questions vues et nouvelles. */
+export function buildExam(p: Profile): ActiveGame {
+  const pool = QUESTIONS.filter((q) => !isCitation(q));
+  const score = (q: Question) => DIFFICULTY_INFO[q.difficulty].rank + (p.cards[q.id] ? 0.8 : 0) + Math.random() * 2.2;
+  const picked: Question[] = [];
+  const perGroup: Record<string, number> = {};
+  for (const q of shuffle(pool).sort((a, b) => score(b) - score(a))) {
+    if (picked.length >= EXAM_SIZE) break;
+    if ((perGroup[q.group] ?? 0) >= 2) continue;
+    picked.push(q);
+    perGroup[q.group] = (perGroup[q.group] ?? 0) + 1;
+  }
+  return newGame('examen', shuffle(picked).map((q) => q.id));
 }
 
 /** Séance du jour : d'abord les révisions prévues, puis des questions nouvelles. */
@@ -110,6 +142,8 @@ export function buildSession(p: Profile): ActiveGame | null {
 
 export function poolFor(mode: GameMode, p: Profile): Question[] {
   if (mode === 'erreurs') return mistakes(p);
+  if (mode === 'faibles') return weakQuestions(p).slice(0, 25);
+  if (mode === 'citations') return CITATION_QUESTIONS;
   const [kind, id] = mode.split(':');
   if (kind === 'g') return questionsOfGroup(id);
   if (kind === 'p') return QUESTIONS.filter((q) => parcoursOf(q) === id);
@@ -204,6 +238,7 @@ export function finishGame(profile: Profile, game: ActiveGame): { profile: Profi
   const correct = game.answers.filter((a) => a.grade === 'ok').length;
   const total = game.answers.length;
   const perfect = total >= PRACTICE_SIZE && correct === total;
+  const halves = game.answers.filter((a) => a.grade === 'half').length;
   const perfectBonus = perfect ? PERFECT_BONUS : 0;
   const firstSessionToday = game.mode === 'seance' && !p.sessionDays.includes(day);
   const sessionBonus = firstSessionToday ? SESSION_BONUS : 0;
@@ -246,7 +281,8 @@ export function finishGame(profile: Profile, game: ActiveGame): { profile: Profi
     p.levelHistory.push({ level: l, date: new Date().toISOString() });
   }
 
-  const record = { date: new Date().toISOString(), mode: game.mode, correct, total, xp: xpGained, bestStreak: bestInGame };
+  const note = Math.round(((correct + halves / 2) / Math.max(total, 1)) * 20 * 2) / 2;
+  const record = { date: new Date().toISOString(), mode: game.mode, correct, total, xp: xpGained, bestStreak: bestInGame, ...(game.mode === 'examen' ? { note } : {}) };
   p.history = [record, ...p.history].slice(0, 30);
 
   const newUnlocks = computeUnlocks(p);
@@ -255,4 +291,22 @@ export function finishGame(profile: Profile, game: ActiveGame): { profile: Profi
     profile: p,
     summary: { record, answers: game.answers, reviews, xpBefore, xpAfter: p.xp, perfectBonus, sessionBonus, levelsGained, newUnlocks },
   };
+}
+
+/** XP gagnée hors des parties à questions (mini-jeux) : met à jour le profil, les niveaux et les récompenses. */
+export function grantXp(profile: Profile, xp: number, mode: string, correct: number, total: number) {
+  const p: Profile = structuredClone(profile);
+  const levelBefore = levelFromXp(p.xp);
+  p.xp += xp;
+  p.gamesPlayed++;
+  const day = today();
+  if (!p.studyDays.includes(day)) p.studyDays.push(day);
+  const levelsGained: number[] = [];
+  for (let l = levelBefore + 1; l <= levelFromXp(p.xp); l++) {
+    levelsGained.push(l);
+    p.levelHistory.push({ level: l, date: new Date().toISOString() });
+  }
+  p.history = [{ date: new Date().toISOString(), mode, correct, total, xp, bestStreak: 0 }, ...p.history].slice(0, 30);
+  const newUnlocks = computeUnlocks(p);
+  return { profile: p, levelsGained, newUnlocks, levelBefore };
 }
