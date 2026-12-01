@@ -12,6 +12,9 @@ export type GroupId = PeriodId | NotionId | AestheticsId;
 
 export type Difficulty = 'facile' | 'moyen' | 'difficile' | 'expert';
 
+/** Niveau de jeu choisi par le joueur : il oriente le choix des nouvelles questions et multiplie l'XP. */
+export type PlayLevel = 'facile' | 'normal' | 'difficile';
+
 /**
  * Trois formats de question :
  * - ecrite : le joueur tape la réponse (noms, titres, concepts précis) ;
@@ -96,7 +99,7 @@ export interface Profile {
   /** Philosophes mis en favoris et notes personnelles (par identifiant d'auteur). */
   favorites: string[];
   notes: Record<string, string>;
-  settings: { dailyGoal: number };
+  settings: { dailyGoal: number; level: PlayLevel };
   history: GameRecord[];
   levelHistory: LevelEvent[];
   unlocked: Unlocked;
@@ -118,6 +121,8 @@ export type GameMode = string;
 
 export interface ActiveGame {
   mode: GameMode;
+  /** Niveau choisi au lancement (absent pour l'examen blanc). */
+  level?: PlayLevel;
   questionIds: string[];
   index: number;
   answers: AnswerRecord[];

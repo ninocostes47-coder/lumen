@@ -14,7 +14,7 @@ import type { ActiveGame, Grade } from '../game/types';
 import { QUESTION_MAP } from '../data/questions';
 import { DIFFICULTY_INFO, GROUP_MAP, PARCOURS_MAP } from '../data/taxonomy';
 import { AUTHOR_MAP } from '../data/authors';
-import { answerCurrent, nextQuestion, type AnswerInput } from '../game/engine';
+import { PLAY_LEVELS, answerCurrent, nextQuestion, type AnswerInput } from '../game/engine';
 import { ConfirmDialog, DifficultyPips, FormatTag, GroupTag } from '../components/ui';
 import { Icon, ICONS } from '../components/Icon';
 
@@ -118,7 +118,10 @@ export function Game({ game, flagged, onToggleFlag, onChange, onFinish, onAbando
       </header>
 
       <div className="game-status">
-        <span className="game-xp">{isExam ? `Examen blanc · ${elapsed}` : `${xpTotal} XP`}</span>
+        <span className="game-xp">
+          {isExam ? `Examen blanc · ${elapsed}` : `${xpTotal} XP`}
+          {game.level && game.level !== 'normal' && <span className={`level-tag lp-${game.level}`}>{PLAY_LEVELS[game.level].label} {PLAY_LEVELS[game.level].multLabel}</span>}
+        </span>
         <span className={`streak-chip ${game.streak >= 2 ? 'hot' : 'idle'}`} aria-live="polite">
           <Icon d={ICONS.flame} size={14} /> Série {game.streak}
         </span>
@@ -137,7 +140,7 @@ export function Game({ game, flagged, onToggleFlag, onChange, onFinish, onAbando
             <h2 className="qcard-text">{q.question}</h2>
             <div className="qcard-foot">
               <span className="qcard-glyph"><Icon d={PARCOURS_MAP[GROUP_MAP[q.group].parcours].icon} size={18} /></span>
-              <span className="muted">{DIFFICULTY_INFO[q.difficulty].xp} XP</span>
+              <span className="muted">{Math.round(DIFFICULTY_INFO[q.difficulty].xp * PLAY_LEVELS[game.level ?? 'normal'].mult)} XP</span>
             </div>
           </article>
 

@@ -932,3 +932,16 @@
 .settings-msg { margin-top: 12px; font-size: 13.5px; }
 .settings-msg.ok { color: var(--ok); }
 .settings-msg.ko { color: var(--ko); }
+
+/* Niveau de jeu */
+.level-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 85%, transparent); }
+.level-picker button { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 7px 4px; border: 0; border-radius: 10px; background: none; color: var(--muted); transition: background .2s, color .2s; }
+.level-picker b { font-size: 14px; font-weight: 600; }
+.level-picker span { font-size: 11px; opacity: .85; }
+.level-picker button.on { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.level-picker .lp-facile.on span { color: var(--ok); }
+.level-picker .lp-normal.on span { color: var(--accent); }
+.level-picker .lp-difficile.on span { color: var(--ko); }
+.level-tag { margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.level-tag.lp-facile { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.level-tag.lp-difficile { color: var(--ko); background: color-mix(in srgb, var(--ko) 12%, transparent); }

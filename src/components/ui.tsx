@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { Difficulty, Format, GroupId } from '../game/types';
+import type { Difficulty, Format, GroupId, PlayLevel } from '../game/types';
+import { PLAY_LEVELS } from '../game/engine';
 import { DIFFICULTY_INFO, FORMAT_LABEL, GROUP_MAP, PARCOURS_MAP } from '../data/taxonomy';
 import { levelProgress } from '../game/levels';
 import { Icon, ICONS } from './Icon';
@@ -162,5 +163,19 @@ export function Emblem({ size = 64 }: { size?: number }) {
       <path d="M32 21v22M21 32h22" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" />
       <circle cx="32" cy="32" r="3" fill="var(--accent)" />
     </svg>
+  );
+}
+
+/** Sélecteur de niveau de jeu : Facile / Normal / Difficile, avec le multiplicateur d'XP. */
+export function LevelPicker({ value, onChange }: { value: PlayLevel; onChange: (l: PlayLevel) => void }) {
+  return (
+    <div className="level-picker" role="radiogroup" aria-label="Niveau de difficulté">
+      {(Object.keys(PLAY_LEVELS) as PlayLevel[]).map((l) => (
+        <button key={l} role="radio" aria-checked={value === l} className={`lp-${l} ${value === l ? 'on' : ''}`} onClick={() => onChange(l)}>
+          <b>{PLAY_LEVELS[l].label}</b>
+          <span>XP {PLAY_LEVELS[l].multLabel}</span>
+        </button>
+      ))}
+    </div>
   );
 }

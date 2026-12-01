@@ -1,21 +1,22 @@
 import { useRef, useState } from 'react';
-import type { Profile } from '../game/types';
-import { DAILY_GOALS } from '../game/engine';
+import type { PlayLevel, Profile } from '../game/types';
+import { DAILY_GOALS, PLAY_LEVELS } from '../game/engine';
 import { exportProgress } from '../game/storage';
-import { ConfirmDialog, ScreenHeader } from '../components/ui';
+import { ConfirmDialog, LevelPicker, ScreenHeader } from '../components/ui';
 import { Icon, ICONS } from '../components/Icon';
 
 interface Props {
   profile: Profile;
   onBack: () => void;
   onSetGoal: (n: number) => void;
+  onSetLevel: (l: PlayLevel) => void;
   onImport: (code: string) => boolean;
   onReset: () => void;
 }
 
 const GOAL_HINT: Record<number, string> = { 5: 'Quelques minutes', 12: 'Environ 10 minutes', 20: 'Séance intensive' };
 
-export function Settings({ profile: p, onBack, onSetGoal, onImport, onReset }: Props) {
+export function Settings({ profile: p, onBack, onSetGoal, onSetLevel, onImport, onReset }: Props) {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pasted, setPasted] = useState('');
   const [confirmImport, setConfirmImport] = useState<string | null>(null);
@@ -68,6 +69,15 @@ export function Settings({ profile: p, onBack, onSetGoal, onImport, onReset }: P
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="card enter" style={{ animationDelay: '30ms' }}>
+        <h2 className="section-title">Difficulté</h2>
+        <p className="muted small" style={{ marginTop: -8, marginBottom: 12 }}>
+          Oriente le choix des nouvelles questions dans les séances et les entraînements. Les révisions prévues reviennent quel que soit le niveau. L’examen blanc et les mini-jeux ne sont pas concernés.
+        </p>
+        <LevelPicker value={p.settings.level ?? 'normal'} onChange={onSetLevel} />
+        <p className="muted small" style={{ marginTop: 10 }}>{PLAY_LEVELS[p.settings.level ?? 'normal'].hint}.</p>
       </section>
 
       <section className="card enter" style={{ animationDelay: '60ms' }}>

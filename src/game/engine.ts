@@ -1,4 +1,4 @@
-import type { ActiveGame, AnswerRecord, GameMode, GameSummary, Grade, ParcoursId, Profile, Question, RewardKind } from './types';
+import type { ActiveGame, AnswerRecord, GameMode, GameSummary, Grade, ParcoursId, PlayLevel, Profile, Question, RewardKind } from './types';
 import { CITATION_QUESTIONS, QUESTIONS, QUESTION_MAP, isCitation, parcoursOf } from '../data/questions';
 import { DIFFICULTY_INFO, GROUP_MAP, PARCOURS_MAP } from '../data/taxonomy';
 import { AUTHOR_MAP } from '../data/authors';
@@ -41,6 +41,18 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
+/** Les trois niveaux de jeu : difficulté visée des nouvelles questions et multiplicateur d'XP. */
+export const PLAY_LEVELS: Record<PlayLevel, { label: string; mult: number; multLabel: string; target?: number; hint: string }> = {
+  facile: { label: 'Facile', mult: 0.5, multLabel: '×0,5', target: 1.3, hint: 'Questions faciles et moyennes' },
+  normal: { label: 'Normal', mult: 1, multLabel: '×1', hint: 'Adaptées à ton niveau' },
+  difficile: { label: 'Difficile', mult: 1.5, multLabel: '×1,5', target: 3.55, hint: 'Questions difficiles et expert' },
+};
+
+/** Difficulté visée selon le niveau de jeu choisi (ou, en normal, selon le niveau atteint). */
+function targetFor(p: Profile): number {
+  return PLAY_LEVELS[p.settings.level ?? 'normal'].target ?? targetRank(levelFromXp(p.xp));
+}
+
 /** Difficulté visée pour les nouvelles questions, selon le niveau du joueur. */
 function targetRank(level: number): number {
   if (level < 4) return 1.6;
@@ -51,10 +63,10 @@ function targetRank(level: number): number {
 
 /** Choisit des questions jamais vues, adaptées au niveau, en variant les parcours et les groupes. */
 function pickNew(p: Profile, pool: Question[], count: number, exclude: Set<string>): Question[] {
-  const target = targetRank(levelFromXp(p.xp));
-  const candidates = shuffle(pool.filter((q) => !p.cards[q.id] && !exclude.has(q.id))).sort(
-    (a, b) => Math.abs(DIFFICULTY_INFO[a.difficulty].rank - target) - Math.abs(DIFFICULTY_INFO[b.difficulty].rank - target),
-  );
+  const target = targetFor(p);
+  // Un peu de hasard pour mélanger les difficultés voisines de la cible.
+  const score = new Map(pool.map((q) => [q.id, Math.abs(DIFFICULTY_INFO[q.difficulty].rank - target) + Math.random() * 0.9]));
+  const candidates = pool.filter((q) => !p.cards[q.id] && !exclude.has(q.id)).sort((a, b) => score.get(a.id)! - score.get(b.id)!);
   const picked: Question[] = [];
   const perGroup: Record<string, number> = {};
   const perParcours: Record<string, number> = {};
@@ -83,8 +95,9 @@ function order(qs: Question[]): string[] {
   return sorted.map((q) => q.id);
 }
 
-const newGame = (mode: GameMode, ids: string[]): ActiveGame => ({
+const newGame = (mode: GameMode, ids: string[], level?: PlayLevel): ActiveGame => ({
   mode,
+  ...(level ? { level } : {}),
   questionIds: ids,
   index: 0,
   answers: [],
@@ -137,7 +150,7 @@ export function buildSession(p: Profile): ActiveGame | null {
   const reviews = dueQuestions(p).slice(0, due);
   const news = pickNew(p, QUESTIONS, fresh, new Set(reviews.map((q) => q.id)));
   const all = [...reviews, ...news];
-  return all.length ? newGame('seance', order(all)) : null;
+  return all.length ? newGame('seance', order(all), p.settings.level ?? 'normal') : null;
 }
 
 export function poolFor(mode: GameMode, p: Profile): Question[] {
@@ -160,8 +173,11 @@ export function buildPractice(p: Profile, mode: GameMode): ActiveGame | null {
     if (!c) return 1;
     return 2 + c.box;
   };
-  const picked = shuffle(pool).sort((a, b) => rank(a) - rank(b)).slice(0, PRACTICE_SIZE);
-  return picked.length ? newGame(mode, order(picked)) : null;
+  const target = targetFor(p);
+  const jitter = new Map(pool.map((q) => [q.id, Math.random() * 0.9]));
+  const dist = (q: Question) => Math.abs(DIFFICULTY_INFO[q.difficulty].rank - target) + jitter.get(q.id)!;
+  const picked = shuffle(pool).sort((a, b) => rank(a) - rank(b) || dist(a) - dist(b)).slice(0, PRACTICE_SIZE);
+  return picked.length ? newGame(mode, order(picked), p.settings.level ?? 'normal') : null;
 }
 
 export interface AnswerInput {
@@ -189,14 +205,15 @@ export function answerCurrent(game: ActiveGame, input: AnswerInput): ActiveGame 
   }
   const base = DIFFICULTY_INFO[q.difficulty].xp;
   const streak = grade === 'ok' ? game.streak + 1 : grade === 'half' ? game.streak : 0;
-  const bonus = grade === 'ok' ? streakBonus(streak) : 0;
+  const mult = PLAY_LEVELS[game.level ?? 'normal'].mult;
+  const bonus = grade === 'ok' ? Math.round(streakBonus(streak) * mult) : 0;
   const record: AnswerRecord = {
     questionId: q.id,
     given: input.skipped ? '' : (input.text ?? input.choice ?? '').trim(),
     grade,
     approximate,
     skipped: !!input.skipped,
-    xp: grade === 'ok' ? base + bonus : grade === 'half' ? Math.round(base / 2) : 0,
+    xp: grade === 'ok' ? Math.round(base * mult) + bonus : grade === 'half' ? Math.round((base / 2) * mult) : 0,
     streakBonus: bonus,
   };
   return { ...game, answers: [...game.answers, record], streak };

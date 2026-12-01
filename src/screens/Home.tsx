@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ActiveGame, GameMode, Profile } from '../game/types';
+import type { ActiveGame, GameMode, PlayLevel, Profile } from '../game/types';
 import type { Route } from '../App';
 import { levelFromXp, rankFor } from '../game/levels';
 import { TITLES, BADGES } from '../data/rewards';
@@ -7,18 +7,19 @@ import { AUTHORS } from '../data/authors';
 import { QUESTIONS } from '../data/questions';
 import { modeLabel, sessionPreview } from '../game/engine';
 import { isMastered, mistakes, studyStreak, tierCounts, today } from '../game/srs';
-import { ConfirmDialog, Emblem, XPBar } from '../components/ui';
+import { ConfirmDialog, Emblem, LevelPicker, XPBar } from '../components/ui';
 import { Icon, ICONS } from '../components/Icon';
 
 interface Props {
   profile: Profile;
   game: ActiveGame | null;
   onStart: (mode: GameMode) => void;
+  onSetLevel: (l: PlayLevel) => void;
   onResume: () => void;
   go: (r: Route) => void;
 }
 
-export function Home({ profile: p, game, onStart, onResume, go }: Props) {
+export function Home({ profile: p, game, onStart, onSetLevel, onResume, go }: Props) {
   const [confirmNew, setConfirmNew] = useState(false);
   const level = levelFromXp(p.xp);
   const rank = rankFor(level);
@@ -67,6 +68,7 @@ export function Home({ profile: p, game, onStart, onResume, go }: Props) {
       </section>
 
       <section className="home-play enter" style={{ animationDelay: '160ms' }}>
+        {!game && <LevelPicker value={p.settings.level ?? 'normal'} onChange={onSetLevel} />}
         {game ? (
           <>
             <button className="btn primary big" onClick={onResume}>

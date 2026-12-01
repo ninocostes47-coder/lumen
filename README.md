@@ -80,6 +80,7 @@ dans l'écran Progression. Il suffit de transmettre cette liste à Claude pour l
 
 ## Règles du jeu
 
+- **Niveau de difficulté** (accueil ou Réglages) : Facile (XP ×0,5), Normal (×1) ou Difficile (×1,5). Il oriente le choix des nouvelles questions ; les révisions prévues reviennent quel que soit le niveau.
 - **Séance du jour** : jusqu'à 12 questions, d'abord les révisions prévues, puis des nouvelles. +30 XP la première fois chaque jour.
 - **Répétition espacée** : une question réussie revient de plus en plus tard (1, 3, 7, 16 puis 35 jours) ;
   ratée, elle revient le lendemain. Elle est « maîtrisée » quand elle ne revient plus avant 16 jours.

@@ -24,7 +24,7 @@ export function createProfile(): Profile {
     flagged: [],
     favorites: [],
     notes: {},
-    settings: { dailyGoal: 12 },
+    settings: { dailyGoal: 12, level: 'normal' },
     history: [],
     levelHistory: [{ level: 1, date: new Date().toISOString() }],
     unlocked: {

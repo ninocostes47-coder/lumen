@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { ActiveGame, GameMode, GameSummary, Profile } from './game/types';
+import type { ActiveGame, GameMode, GameSummary, PlayLevel, Profile } from './game/types';
 import { loadActiveGame, loadProfile, saveActiveGame, saveProfile, clearAll, createProfile, importProgress } from './game/storage';
 import { buildExam, buildPractice, buildSession, finishGame, grantXp } from './game/engine';
 import { THEMES } from './data/rewards';
@@ -98,6 +98,8 @@ export default function App() {
 
   const setDailyGoal = (n: number) => setProfile((p) => ({ ...p, settings: { ...p.settings, dailyGoal: n } }));
 
+  const setLevel = (level: PlayLevel) => setProfile((p) => ({ ...p, settings: { ...p.settings, level } }));
+
   /** Mini-jeux : ajoute l'XP gagnée et renvoie les montées de niveau et récompenses à afficher. */
   const gainXp = (xp: number, mode: string, correct: number, total: number) => {
     const res = grantXp(profile, xp, mode, correct, total);
@@ -126,7 +128,7 @@ export default function App() {
       <div className="backdrop" aria-hidden="true" />
       <main className="stage" key={route}>
         {route === 'accueil' && (
-          <Home profile={profile} game={game} onStart={startGame} onResume={() => go('partie')} go={go} />
+          <Home profile={profile} game={game} onSetLevel={setLevel} onStart={startGame} onResume={() => go('partie')} go={go} />
         )}
         {route === 'partie' && game && (
           <Game
@@ -149,7 +151,7 @@ export default function App() {
           <Challenges profile={profile} onBack={() => go('accueil')} onPlay={startGame} onGainXp={gainXp} hasActiveGame={!!game} />
         )}
         {route === 'reglages' && (
-          <Settings profile={profile} onBack={() => go('accueil')} onSetGoal={setDailyGoal} onImport={doImport} onReset={reset} />
+          <Settings profile={profile} onBack={() => go('accueil')} onSetGoal={setDailyGoal} onSetLevel={setLevel} onImport={doImport} onReset={reset} />
         )}
         {route === 'recompenses' && <Rewards profile={profile} onBack={() => go('accueil')} onEquip={equip} />}
         {route === 'parcours' && (
