@@ -1,0 +1,258 @@
+import type { ActiveGame, AnswerRecord, GameMode, GameSummary, Grade, ParcoursId, Profile, Question, RewardKind } from './types';
+import { QUESTIONS, QUESTION_MAP, parcoursOf } from '../data/questions';
+import { DIFFICULTY_INFO, GROUP_MAP, PARCOURS_MAP } from '../data/taxonomy';
+import { AUTHOR_MAP } from '../data/authors';
+import { BACKGROUNDS, BADGES, THEMES, TITLES, isMet } from '../data/rewards';
+import { levelFromXp } from './levels';
+import { checkAnswer } from './answer';
+import { INTERVALS, dueQuestions, isDue, mistakes, questionsOfAuthor, questionsOfGroup, schedule, today } from './srs';
+
+export const SESSION_SIZE = 12;
+export const PRACTICE_SIZE = 10;
+export const PERFECT_BONUS = 50;
+export const SESSION_BONUS = 30;
+
+/** Bonus de série : à partir de 3 bonnes réponses d'affilée (+5, +10, +15, puis +20 max). */
+export function streakBonus(streak: number): number {
+  if (streak < 3) return 0;
+  return Math.min(streak - 2, 4) * 5;
+}
+
+export function modeLabel(mode: GameMode): string {
+  if (mode === 'seance') return 'Séance du jour';
+  if (mode === 'erreurs') return 'Carnet d’erreurs';
+  const [kind, id] = mode.split(':');
+  if (kind === 'g') return GROUP_MAP[id as keyof typeof GROUP_MAP]?.name ?? 'Entraînement';
+  if (kind === 'p') return PARCOURS_MAP[id as ParcoursId]?.name ?? 'Entraînement';
+  if (kind === 'a') return AUTHOR_MAP[id]?.name ?? 'Entraînement';
+  return 'Entraînement';
+}
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Difficulté visée pour les nouvelles questions, selon le niveau du joueur. */
+function targetRank(level: number): number {
+  if (level < 4) return 1.6;
+  if (level < 10) return 2.1;
+  if (level < 20) return 2.7;
+  return 3.3;
+}
+
+/** Choisit des questions jamais vues, adaptées au niveau, en variant les parcours et les groupes. */
+function pickNew(p: Profile, pool: Question[], count: number, exclude: Set<string>): Question[] {
+  const target = targetRank(levelFromXp(p.xp));
+  const candidates = shuffle(pool.filter((q) => !p.cards[q.id] && !exclude.has(q.id))).sort(
+    (a, b) => Math.abs(DIFFICULTY_INFO[a.difficulty].rank - target) - Math.abs(DIFFICULTY_INFO[b.difficulty].rank - target),
+  );
+  const picked: Question[] = [];
+  const perGroup: Record<string, number> = {};
+  const perParcours: Record<string, number> = {};
+  for (const pass of [1, 2]) {
+    for (const q of candidates) {
+      if (picked.length >= count) break;
+      if (picked.includes(q)) continue;
+      const par = parcoursOf(q);
+      if (pass === 1 && ((perGroup[q.group] ?? 0) >= 2 || (perParcours[par] ?? 0) >= Math.ceil(count / 2))) continue;
+      picked.push(q);
+      perGroup[q.group] = (perGroup[q.group] ?? 0) + 1;
+      perParcours[par] = (perParcours[par] ?? 0) + 1;
+    }
+  }
+  return picked;
+}
+
+/** Ordonne une partie : difficulté croissante, en évitant deux questions du même groupe d'affilée. */
+function order(qs: Question[]): string[] {
+  const sorted = shuffle(qs).sort((a, b) => DIFFICULTY_INFO[a.difficulty].rank - DIFFICULTY_INFO[b.difficulty].rank);
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].group !== sorted[i - 1].group) continue;
+    const j = sorted.findIndex((q, k) => k > i && q.group !== sorted[i - 1].group);
+    if (j > 0) [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
+  }
+  return sorted.map((q) => q.id);
+}
+
+const newGame = (mode: GameMode, ids: string[]): ActiveGame => ({
+  mode,
+  questionIds: ids,
+  index: 0,
+  answers: [],
+  streak: 0,
+  startedAt: new Date().toISOString(),
+});
+
+export interface SessionPreview {
+  due: number;
+  fresh: number;
+}
+
+export function sessionPreview(p: Profile): SessionPreview {
+  const due = Math.min(dueQuestions(p).length, SESSION_SIZE - 3);
+  const unseen = QUESTIONS.filter((q) => !p.cards[q.id]).length;
+  return { due, fresh: Math.min(unseen, SESSION_SIZE - due) };
+}
+
+/** Séance du jour : d'abord les révisions prévues, puis des questions nouvelles. */
+export function buildSession(p: Profile): ActiveGame | null {
+  const { due, fresh } = sessionPreview(p);
+  const reviews = dueQuestions(p).slice(0, due);
+  const news = pickNew(p, QUESTIONS, fresh, new Set(reviews.map((q) => q.id)));
+  const all = [...reviews, ...news];
+  return all.length ? newGame('seance', order(all)) : null;
+}
+
+export function poolFor(mode: GameMode, p: Profile): Question[] {
+  if (mode === 'erreurs') return mistakes(p);
+  const [kind, id] = mode.split(':');
+  if (kind === 'g') return questionsOfGroup(id);
+  if (kind === 'p') return QUESTIONS.filter((q) => parcoursOf(q) === id);
+  if (kind === 'a') return questionsOfAuthor(id);
+  return QUESTIONS;
+}
+
+/** Entraînement ciblé : révisions dues, puis nouvelles questions, puis les moins bien retenues. */
+export function buildPractice(p: Profile, mode: GameMode): ActiveGame | null {
+  const pool = poolFor(mode, p);
+  const rank = (q: Question) => {
+    const c = p.cards[q.id];
+    if (isDue(c)) return 0;
+    if (!c) return 1;
+    return 2 + c.box;
+  };
+  const picked = shuffle(pool).sort((a, b) => rank(a) - rank(b)).slice(0, PRACTICE_SIZE);
+  return picked.length ? newGame(mode, order(picked)) : null;
+}
+
+export interface AnswerInput {
+  text?: string;
+  choice?: string;
+  grade?: Grade;
+  skipped?: boolean;
+}
+
+/** Enregistre la réponse à la question courante. */
+export function answerCurrent(game: ActiveGame, input: AnswerInput): ActiveGame {
+  const q = QUESTION_MAP[game.questionIds[game.index]];
+  let grade: Grade = 'ko';
+  let approximate = false;
+  if (!input.skipped) {
+    if (q.format === 'ecrite') {
+      const r = checkAnswer(input.text ?? '', q.answers);
+      grade = r.correct ? 'ok' : 'ko';
+      approximate = r.approximate;
+    } else if (q.format === 'qcm') {
+      grade = input.choice === q.answers[0] ? 'ok' : 'ko';
+    } else {
+      grade = input.grade ?? 'ko';
+    }
+  }
+  const base = DIFFICULTY_INFO[q.difficulty].xp;
+  const streak = grade === 'ok' ? game.streak + 1 : grade === 'half' ? game.streak : 0;
+  const bonus = grade === 'ok' ? streakBonus(streak) : 0;
+  const record: AnswerRecord = {
+    questionId: q.id,
+    given: input.skipped ? '' : (input.text ?? input.choice ?? '').trim(),
+    grade,
+    approximate,
+    skipped: !!input.skipped,
+    xp: grade === 'ok' ? base + bonus : grade === 'half' ? Math.round(base / 2) : 0,
+    streakBonus: bonus,
+  };
+  return { ...game, answers: [...game.answers, record], streak };
+}
+
+export const nextQuestion = (game: ActiveGame): ActiveGame => ({ ...game, index: game.index + 1 });
+
+function computeUnlocks(p: Profile): { kind: RewardKind; id: string }[] {
+  const fresh: { kind: RewardKind; id: string }[] = [];
+  // Les badges d'abord : certains titres, thèmes et fonds en dépendent.
+  for (const b of BADGES) {
+    if (!p.unlocked.badges.includes(b.id) && isMet(b, p)) {
+      p.unlocked.badges.push(b.id);
+      fresh.push({ kind: 'badge', id: b.id });
+    }
+  }
+  const groups: [RewardKind, { id: string }[], string[]][] = [
+    ['title', TITLES, p.unlocked.titles],
+    ['theme', THEMES, p.unlocked.themes],
+    ['background', BACKGROUNDS, p.unlocked.backgrounds],
+  ];
+  for (const [kind, list, owned] of groups) {
+    for (const item of list as (typeof TITLES)[number][]) {
+      if (!owned.includes(item.id) && isMet(item, p)) {
+        owned.push(item.id);
+        fresh.push({ kind, id: item.id });
+      }
+    }
+  }
+  return fresh;
+}
+
+/** Applique une partie terminée au profil. Renvoie le nouveau profil et le résumé à afficher. */
+export function finishGame(profile: Profile, game: ActiveGame): { profile: Profile; summary: GameSummary } {
+  const p: Profile = structuredClone(profile);
+  const xpBefore = p.xp;
+  const levelBefore = levelFromXp(xpBefore);
+  const day = today();
+  const correct = game.answers.filter((a) => a.grade === 'ok').length;
+  const total = game.answers.length;
+  const perfect = total >= PRACTICE_SIZE && correct === total;
+  const perfectBonus = perfect ? PERFECT_BONUS : 0;
+  const firstSessionToday = game.mode === 'seance' && !p.sessionDays.includes(day);
+  const sessionBonus = firstSessionToday ? SESSION_BONUS : 0;
+  const xpGained = game.answers.reduce((s, a) => s + a.xp, 0) + perfectBonus + sessionBonus;
+
+  let bestInGame = 0;
+  let run = 0;
+  const reviews = game.answers.map((a) => {
+    const q = QUESTION_MAP[a.questionId];
+    p.totalAnswered++;
+    if (a.grade === 'ok') {
+      run++;
+      p.totalCorrect++;
+      p.parcoursCorrect[parcoursOf(q)]++;
+      p.runningStreak++;
+      p.bestStreak = Math.max(p.bestStreak, p.runningStreak);
+    } else if (a.grade === 'ko') {
+      run = 0;
+      p.runningStreak = 0;
+    }
+    bestInGame = Math.max(bestInGame, run);
+    const card = schedule(p.cards[q.id], a.grade);
+    p.cards[q.id] = card;
+    return { questionId: q.id, box: card.box, inDays: INTERVALS[card.box] };
+  });
+
+  p.xp += xpGained;
+  p.gamesPlayed++;
+  if (perfect) p.perfectGames++;
+  if (!p.studyDays.includes(day)) p.studyDays.push(day);
+  if (game.mode === 'seance') {
+    p.sessionsDone++;
+    if (firstSessionToday) p.sessionDays.push(day);
+  }
+
+  const levelAfter = levelFromXp(p.xp);
+  const levelsGained: number[] = [];
+  for (let l = levelBefore + 1; l <= levelAfter; l++) {
+    levelsGained.push(l);
+    p.levelHistory.push({ level: l, date: new Date().toISOString() });
+  }
+
+  const record = { date: new Date().toISOString(), mode: game.mode, correct, total, xp: xpGained, bestStreak: bestInGame };
+  p.history = [record, ...p.history].slice(0, 30);
+
+  const newUnlocks = computeUnlocks(p);
+
+  return {
+    profile: p,
+    summary: { record, answers: game.answers, reviews, xpBefore, xpAfter: p.xp, perfectBonus, sessionBonus, levelsGained, newUnlocks },
+  };
+}
