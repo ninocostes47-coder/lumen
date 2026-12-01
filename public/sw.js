@@ -1,5 +1,5 @@
 // Service worker minimal : permet de jouer hors ligne une fois le jeu ouvert une première fois.
-const CACHE = 'lumen-v3';
+const CACHE = 'lumen-v4';
 
 self.addEventListener('install', (event) => {
   // Met en cache la page, puis les fichiers JS/CSS qu'elle référence (noms générés au build).

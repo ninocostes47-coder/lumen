@@ -108,6 +108,12 @@ export const AUTHORS_EXTRA: Author[] = [
     concepts: ['L’utilitarisme', 'Le calcul des plaisirs et des peines', 'Le panoptique'],
     citations: [{ text: 'La nature a placé l’humanité sous le gouvernement de deux maîtres souverains, la douleur et le plaisir.', source: 'Introduction aux principes de morale et de législation, I, 1' }],
   },
+  {
+    id: 'condorcet', name: 'Nicolas de Condorcet', dates: '1743 – 1794', period: 'lumieres',
+    works: ['Esquisse d’un tableau historique des progrès de l’esprit humain', 'Cinq mémoires sur l’instruction publique', 'Sur l’admission des femmes au droit de cité'],
+    concepts: ['La perfectibilité indéfinie', 'Le progrès', 'L’instruction publique', 'Le paradoxe de Condorcet (vote)'],
+    citations: [],
+  },
   // ---------- XIXe siècle ----------
   {
     id: 'comte', name: 'Auguste Comte', dates: '1798 – 1857', period: 'xixe',
@@ -242,6 +248,24 @@ export const AUTHORS_EXTRA: Author[] = [
     concepts: ['La performativité du genre', 'La critique de la naturalisation du sexe'],
     citations: [],
   },
+  {
+    id: 'gadamer', name: 'Hans-Georg Gadamer', dates: '1900 – 2002', period: 'xxe',
+    works: ['Vérité et méthode', 'L’Art de comprendre'],
+    concepts: ['L’herméneutique philosophique', 'La fusion des horizons', 'La réhabilitation du préjugé'],
+    citations: [],
+  },
+  {
+    id: 'nagel', name: 'Thomas Nagel', dates: 'né en 1937', period: 'xxe',
+    works: ['« Quel effet cela fait-il d’être une chauve-souris ? »', 'Le Point de vue de nulle part', 'L’Esprit et le cosmos'],
+    concepts: ['Le caractère subjectif de l’expérience', 'Le point de vue de nulle part', 'La chance morale'],
+    citations: [],
+  },
+  {
+    id: 'singer', name: 'Peter Singer', dates: 'né en 1946', period: 'xxe',
+    works: ['La Libération animale', 'Questions d’éthique pratique'],
+    concepts: ['Le spécisme', 'L’utilitarisme des préférences', 'L’altruisme efficace'],
+    citations: [],
+  },
 ];
 
 /** Année de naissance (négative avant J.-C.), pour la frise chronologique et l'ordre de la Bibliothèque. */
@@ -258,7 +282,7 @@ export const BORN: Record<string, number> = {
   sartre: 1905, arendt: 1906, levinas: 1906, beauvoir: 1908, 'merleau-ponty': 1908, 'levi-strauss': 1908,
   weil: 1909, camus: 1913, ricoeur: 1913, barthes: 1915, bazin: 1918, rawls: 1921, kuhn: 1922, lyotard: 1924,
   deleuze: 1925, fanon: 1925, foucault: 1926, cavell: 1926, glissant: 1928, habermas: 1929, derrida: 1930,
-  bourdieu: 1930, gilligan: 1936, ranciere: 1940, latour: 1947, butler: 1956,
+  bourdieu: 1930, gilligan: 1936, condorcet: 1743, gadamer: 1900, nagel: 1937, singer: 1946, ranciere: 1940, latour: 1947, butler: 1956,
 };
 
 /** Réponses acceptées pour « Qui a dit ? », quand le nom complet ou le dernier mot ne suffisent pas. */

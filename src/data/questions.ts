@@ -3,6 +3,7 @@ import { HISTOIRE } from './questions-histoire';
 import { NOTIONS_Q } from './questions-notions';
 import { ESTHETIQUE } from './questions-esthetique';
 import { COMPLEMENTS, EXTRA_TAGS } from './questions-complements';
+import { LOT3 } from './questions-lot3';
 import { AUTHORS } from './authors';
 import { ALIASES } from './authors-extra';
 import { GROUP_MAP } from './taxonomy';
@@ -10,7 +11,7 @@ import { GROUP_MAP } from './taxonomy';
 /**
  * BANQUE DE QUESTIONS
  * Les questions sont réparties dans plusieurs fichiers :
- *   questions-histoire.ts · questions-notions.ts · questions-esthetique.ts · questions-complements.ts
+ *   questions-histoire.ts · questions-notions.ts · questions-esthetique.ts · questions-complements.ts · questions-lot3.ts
  * Les raccourcis W (écrite), M (choix multiple) et K (carte) sont décrits dans q.ts.
  * Les questions « Qui a dit ? » sont générées automatiquement à partir des citations de authors.ts.
  * Ne jamais réutiliser l'identifiant d'une question supprimée : ta progression y est liée.
@@ -41,7 +42,7 @@ export const CITATION_QUESTIONS: Question[] = AUTHORS.flatMap((a) =>
   })),
 );
 
-export const QUESTIONS: Question[] = [...HISTOIRE, ...NOTIONS_Q, ...ESTHETIQUE, ...COMPLEMENTS].map(withTags).concat(CITATION_QUESTIONS);
+export const QUESTIONS: Question[] = [...HISTOIRE, ...NOTIONS_Q, ...ESTHETIQUE, ...COMPLEMENTS, ...LOT3].map(withTags).concat(CITATION_QUESTIONS);
 
 export const QUESTION_MAP: Record<string, Question> = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
 
